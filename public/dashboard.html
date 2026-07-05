@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JobFlow — Dashboard</title>
+<link rel="stylesheet" href="css/styles.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body class="app-body">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">◆</span>
+      <span class="brand-name">JobFlow</span>
+    </div>
+
+    <nav class="side-nav">
+      <div class="nav-group">
+        <label for="org-select">Organization</label>
+        <select id="org-select"></select>
+        <button id="new-org-btn" class="btn-link">+ New organization</button>
+      </div>
+
+      <div class="nav-group">
+        <label for="project-select">Project</label>
+        <select id="project-select"></select>
+        <button id="new-project-btn" class="btn-link">+ New project</button>
+      </div>
+
+      <div class="nav-group">
+        <label for="queue-select">Queue</label>
+        <select id="queue-select"></select>
+        <button id="new-queue-btn" class="btn-link">+ New queue</button>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <span id="current-user"></span>
+      <button id="logout-btn" class="btn-link">Log out</button>
+    </div>
+  </aside>
+
+  <main class="content">
+    <header class="content-header">
+      <h1>Queue overview</h1>
+      <div class="header-actions">
+        <span class="socket-indicator" id="socket-indicator">● connecting…</span>
+        <button id="pause-queue-btn" class="btn-secondary">Pause queue</button>
+        <button id="resume-queue-btn" class="btn-secondary">Resume queue</button>
+        <button id="new-job-btn" class="btn-primary">+ Submit job</button>
+      </div>
+    </header>
+
+    <section class="stat-cards" id="stat-cards">
+      <div class="stat-card" data-status="pending"><span class="stat-value">0</span><span class="stat-label">Pending</span></div>
+      <div class="stat-card" data-status="queued"><span class="stat-value">0</span><span class="stat-label">Queued</span></div>
+      <div class="stat-card" data-status="running"><span class="stat-value">0</span><span class="stat-label">Running</span></div>
+      <div class="stat-card" data-status="completed"><span class="stat-value">0</span><span class="stat-label">Completed</span></div>
+      <div class="stat-card" data-status="failed"><span class="stat-value">0</span><span class="stat-label">Failed</span></div>
+    </section>
+
+    <section class="chart-panel">
+      <canvas id="statusChart" height="90"></canvas>
+    </section>
+
+    <section class="job-table-panel">
+      <div class="panel-header">
+        <h2>Jobs</h2>
+        <select id="status-filter">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="queued">Queued</option>
+          <option value="running">Running</option>
+          <option value="completed">Completed</option>
+          <option value="failed">Failed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <table class="job-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Type</th><th>Priority</th><th>Status</th>
+            <th>Attempts</th><th>Run at</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="job-table-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- New Job Modal -->
+  <div class="modal hidden" id="job-modal">
+    <div class="modal-card">
+      <h2>Submit a job</h2>
+      <form id="job-form">
+        <label>Job type
+          <select id="job-type">
+            <option value="send_email">send_email</option>
+            <option value="resize_image">resize_image</option>
+            <option value="generate_report">generate_report</option>
+          </select>
+        </label>
+        <label>Priority
+          <select id="job-priority">
+            <option value="normal">normal</option>
+            <option value="high">high</option>
+            <option value="low">low</option>
+          </select>
+        </label>
+        <label>Payload (JSON)
+          <textarea id="job-payload" rows="4">{"to": "customer@example.com", "subject": "Hello"}</textarea>
+        </label>
+        <label>Run at (leave blank for immediate)
+          <input type="datetime-local" id="job-run-at" />
+        </label>
+        <label>Max retries
+          <input type="number" id="job-max-retries" value="3" min="0" max="10" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="job-cancel-btn">Cancel</button>
+          <button type="submit" class="btn-primary">Submit job</button>
+        </div>
+        <p class="form-msg" id="job-form-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- New Org / Project / Queue Modal (generic, reused) -->
+  <div class="modal hidden" id="entity-modal">
+    <div class="modal-card">
+      <h2 id="entity-modal-title">New item</h2>
+      <form id="entity-form">
+        <label>Name
+          <input type="text" id="entity-name" required />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="entity-cancel-btn">Cancel</button>
+          <button type="submit" class="btn-primary">Create</button>
+        </div>
+        <p class="form-msg" id="entity-form-msg"></p>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/socket-client.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
